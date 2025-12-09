@@ -8,6 +8,34 @@ interface ReportViewProps {
   plan: MarketingPlan;
 }
 
+// Translation map for fallback if API returns English keys but UI is Chinese
+const KEY_TRANSLATIONS: Record<string, string> = {
+  // 12 Attributes
+  'Appearance': '外观',
+  'Material': '材质',
+  'Craftsmanship': '工艺',
+  'Function': '功能功效',
+  'Time': '时间',
+  'Number': '数字',
+  'Region': '地域',
+  'Audience': '人群',
+  'Expert': '专家',
+  'Philosophy': '理念',
+  'Concept': '概念',
+  'Sentiment': '情怀',
+  // 3 Dimensions
+  'Quality': '质量',
+  'Price': '价格',
+  'Service': '服务'
+};
+
+const getLocalizedKey = (key: string, lang: string) => {
+  if (lang === 'zh' && KEY_TRANSLATIONS[key]) {
+    return KEY_TRANSLATIONS[key];
+  }
+  return key;
+};
+
 // Defensive helper to ensure array exists
 const ensureArray = (arr: any) => Array.isArray(arr) ? arr : [];
 
@@ -25,7 +53,7 @@ const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ chi
 );
 
 export const ReportView: React.FC<ReportViewProps> = ({ plan }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [activeSchemeIndex, setActiveSchemeIndex] = useState(0);
 
   if (!plan) return null;
@@ -63,7 +91,9 @@ export const ReportView: React.FC<ReportViewProps> = ({ plan }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {ensureArray(plan.deep_analysis).map((attr, idx) => (
             <Card key={idx} className="bg-skin-50/50 hover:bg-white transition-all">
-              <h4 className="font-bold text-skin-800 mb-2 border-l-4 border-skin-600 pl-2">{attr.name}</h4>
+              <h4 className="font-bold text-skin-800 mb-2 border-l-4 border-skin-600 pl-2">
+                {getLocalizedKey(attr.name, language)}
+              </h4>
               <ul className="list-disc list-inside space-y-1">
                 {ensureArray(attr.content).map((line: string, i: number) => (
                   <li key={i} className="text-sm text-skin-600 leading-relaxed">{line}</li>
@@ -83,7 +113,9 @@ export const ReportView: React.FC<ReportViewProps> = ({ plan }) => {
               <div className="w-10 h-10 bg-skin-200 rounded-full flex items-center justify-center mx-auto mb-4 text-skin-800 font-bold">
                 0{idx + 1}
               </div>
-              <h4 className="font-serif text-lg font-bold text-skin-900 mb-4">{val.dimension}</h4>
+              <h4 className="font-serif text-lg font-bold text-skin-900 mb-4">
+                {getLocalizedKey(val.dimension, language)}
+              </h4>
               <ul className="space-y-2 text-left inline-block">
                 {ensureArray(val.content).map((c: string, i: number) => (
                   <li key={i} className="text-sm text-skin-600 flex items-start gap-2">

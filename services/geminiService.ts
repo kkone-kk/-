@@ -21,7 +21,7 @@ const marketingPlanSchema = {
       items: {
         type: Type.OBJECT,
         properties: {
-          name: { type: Type.STRING, description: "Name of attribute (e.g. Appearance, Material)" },
+          name: { type: Type.STRING, description: "Name of attribute. MUST be in the requested Target Language (e.g. '外观' for Chinese, 'Appearance' for English)." },
           content: { type: Type.ARRAY, items: { type: Type.STRING }, description: "List of bullet points" }
         }
       }
@@ -33,7 +33,7 @@ const marketingPlanSchema = {
       items: {
         type: Type.OBJECT,
         properties: {
-          dimension: { type: Type.STRING, description: "Quality, Price, or Service" },
+          dimension: { type: Type.STRING, description: "Dimension Name. MUST be in the requested Target Language (e.g. '质量' for Chinese, 'Quality' for English)." },
           content: { type: Type.ARRAY, items: { type: Type.STRING } }
         }
       }
@@ -117,11 +117,21 @@ export const generatePlan = async (input: ProductInput, language: 'zh' | 'en'): 
   }
 
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const isZh = language === 'zh';
+
+  // Define lists based on language to ensure the model uses the correct terms for keys
+  const attributesList = isZh 
+    ? "外观, 材质, 工艺, 功能功效, 时间, 数字, 地域, 人群, 专家, 理念, 概念, 情怀"
+    : "Appearance, Material, Craftsmanship, Function, Time, Number, Region, Audience, Expert, Philosophy, Concept, Sentiment";
+
+  const dimensionsList = isZh
+    ? "质量, 价格, 服务"
+    : "Quality, Price, Service";
 
   const prompt = `
     ${METHODOLOGY_CONTEXT}
     
-    Target Language: ${language === 'zh' ? 'Chinese (Simplified)' : 'English'}.
+    Target Language: ${isZh ? 'Chinese (Simplified)' : 'English'}.
     
     Product Info:
     Name: ${input.productName}
@@ -129,8 +139,14 @@ export const generatePlan = async (input: ProductInput, language: 'zh' | 'en'): 
     Target Audience: ${input.targetAudience}
     
     TASK:
-    1. Perform a 12-Attribute Deep Analysis (Appearance, Material, Craftsmanship, Function, Time, Number, Region, Audience, Expert, Philosophy, Concept, Sentiment).
-    2. Perform a 3-Value Dimension Analysis (Quality, Price, Service).
+    1. Perform a 12-Attribute Deep Analysis.
+       Required Attributes: ${attributesList}.
+       IMPORTANT: The 'name' field in the JSON array MUST be in the Target Language (e.g. use '外观' not 'Appearance' if target is Chinese).
+
+    2. Perform a 3-Value Dimension Analysis.
+       Required Dimensions: ${dimensionsList}.
+       IMPORTANT: The 'dimension' field in the JSON array MUST be in the Target Language (e.g. use '质量' not 'Quality' if target is Chinese).
+
     3. Create 3 DISTINCT Emotional Marketing Schemes (e.g., one focused on physical comfort, one on social confidence, one on lifestyle philosophy).
     
     Generate the JSON strictly.
